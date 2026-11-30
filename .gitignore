@@ -1,0 +1,43 @@
+# macOS
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Jupyter / notebooks output
+*.nbconvert.ipynb
+
+# Model weights & large artifacts
+*.pth
+*.pt
+*.bin
+*.safetensors
+*.ckpt
+checkpoints/
+
+# Evaluation outputs (regenerate locally; not tracked)
+offline_test/
+outputs/
+scores/
+logs/
+wandb/
+*.wav
+*.mp3
+*.flac
+
+# Local env
+.env
+.env.*

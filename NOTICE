@@ -1,0 +1,38 @@
+VoxCPM-Unified-1B
+Copyright 2026 VoxCPM-Unified-1B contributors
+
+This product includes software and model components developed by third
+parties. The following attributions are provided for compliance with their
+respective licenses.
+
+--------------------------------------------------------------------------------
+VoxCPM (https://github.com/OpenBMB/VoxCPM)
+  Licensed under the Apache License, Version 2.0.
+  Components used: VoxCPM-1b backbone architecture, AudioVAE, LocDiT / LocEnc
+  flow-matching decoder design, tokenizer vocabulary configuration.
+
+Qwen3-Omni (Alibaba Qwen)
+  Components used: audio encoder tower (30B-A3B), fine-tuned in this release.
+  See the upstream repository for the applicable license terms.
+
+Megatron-LM (NVIDIA)
+  Components used: training framework (distributed optimizer, pipeline / data
+  parallelism, checkpoint format).
+  See the upstream repository for the applicable license terms.
+
+--------------------------------------------------------------------------------
+Training data
+
+This release was trained on a mixture of public and in-house corpora. Public
+datasets (Emilia, LibriSpeech, AISHELL, WenetSpeech, ParaSpeechCaps,
+CapSpeech, and InstructTTSEval-derived distillation data) remain subject to
+their own licenses and terms of use. Redistribution of this model does not
+grant any rights to those datasets.
+
+--------------------------------------------------------------------------------
+Note
+
+The Apache License, Version 2.0 applies to this repository's own contents.
+Third-party components remain governed by their own licenses. If any upstream
+term is more restrictive than the Apache License for a given component, the
+upstream term prevails for that component.

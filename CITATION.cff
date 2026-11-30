@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this model or report, please cite it as below."
+title: "VoxCPM-Unified-1B: A Unified Bilingual Speech Model for ASR, TTS, Captioning, Attribute QA and Voice Design"
+version: 1.0.0
+date-released: 2026-11-30
+license: Apache-2.0
+url: "https://github.com/xdshen-ai/voxcpm-unified"
+repository-code: "https://github.com/xdshen-ai/voxcpm-unified"
+abstract: >-
+  A bilingual (EN/ZH) speech foundation model that covers automatic speech
+  recognition, text-to-speech, speech captioning, attribute question answering
+  and voice design from a single instruction-routed checkpoint. The backbone
+  pairs a 28-layer VoxCPM-1b transformer with FSQ 512/9 quantization, an
+  8-layer residual language model and a fully fine-tuned Qwen3-Omni audio
+  tower. Trained in two stages (~500k steps on 16xH100), it reaches 3.88%
+  combined ASR error and 2.089% / 1.146% Seed-TTS WER/CER for EN/ZH.
+keywords:
+  - speech
+  - unified model
+  - ASR
+  - TTS
+  - voice design
+  - multimodal
+authors:
+  # TODO: confirm the final author list and ordering before public release.
+  - name: "VoxCPM-Unified-1B Team"
