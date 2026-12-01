@@ -8,7 +8,8 @@
 
 ### 新增
 
-- 技术报告：`docs/technical-report.md`，包含模型架构、数据配比、两阶段训练课程、六检查点选择曲线、五臂消融、CE=0/1 单变量对照与评测口径披露。
+- 技术报告：`docs/technical-report.md`，包含研究背景与动机、相关工作（28 篇参考文献）、模型架构、数据配比、两阶段训练课程、六检查点选择曲线、五臂消融、CE=0/1 单变量对照与评测口径披露。
+- PDF 版本：`docs/technical-report.pdf`，由 `tools/build_pdf.py` 从 Markdown 构建（无头 Chrome 排版 + 页码叠加）。
 - 模型卡片：`MODEL_CARD.md`，含用途边界、评测数据、训练数据构成与伦理考量。
 - `README.md`：能力总览、结果速览、架构概要、评测偏差说明与已知限制。
 

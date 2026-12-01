@@ -42,7 +42,7 @@ VoxCPM-Unified-1B 是一个中英双语的统一语音模型。它用同一套�
 
 ### 1.3 相关文档
 
-- 完整方法、数据配比、消融与评测：[技术报告](docs/technical-report.md)
+- 完整方法、背景与相关工作、数据配比、消融与评测：[技术报告](docs/technical-report.md)（[PDF](docs/technical-report.pdf)）
 - 变更记录：[CHANGELOG.md](CHANGELOG.md)
 
 ---
@@ -96,7 +96,7 @@ VoxCPM-Unified-1B 是一个中英双语的统一语音模型。它用同一套�
 | VD | InstructTTSEval | 宏平均 EN / ZH | 69.5 / 76.6 |
 | 自然度 | VOC arena200 | pairwise BT | +0.073（95% CI 跨 0） |
 
-完整的逐 checkpoint 曲线、五臂对照与单变量消融见[技术报告 §6](docs/technical-report.md#6-实验结果)。
+完整的逐 checkpoint 曲线、五臂对照与单变量消融见[技术报告 §8](docs/technical-report.md#8-实验结果)。
 
 ---
 
@@ -127,7 +127,7 @@ VoxCPM-Unified-1B 是一个中英双语的统一语音模型。它用同一套�
 
 主要来源：Emilia 2024-11-04（中英，TTS/ASR 主粮）、LibriSpeech、AISHELL、WenetSpeech、ParaSpeechCaps、CapSpeech-PT，以及自有采集的中文描述/QA/音色设计数据。累计消费约 3.94 万音频小时。
 
-**数据披露**：音色设计训练集中包含 4 个在 InstructTTSEval 分布上蒸馏的集合，部分样本含评测原文。因此 ITE 指标偏乐观。详见[技术报告 §5.2](docs/technical-report.md#52-数据重叠与污染披露)。
+**数据披露**：音色设计训练集中包含 4 个在 InstructTTSEval 分布上蒸馏的集合，部分样本含评测原文。因此 ITE 指标偏乐观。详见[技术报告 §7.2](docs/technical-report.md#72-数据重叠与污染披露)。
 
 ---
 

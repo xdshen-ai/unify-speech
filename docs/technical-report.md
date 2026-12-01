@@ -22,15 +22,127 @@ VoxCPM-Unified-1B 是一个中英双语的统一语音模型。与"为每个任�
 
 在离线全量评测上，模型取得 ASR 合并集 **3.88%**、Seed-TTS EN **2.089% WER / 0.599 SIM**、ZH **1.146% CER / 0.690 SIM**、属性问答 EN **39.9 / 64.7**、ZH **13.1 / 43.3**（exact / soft）、描述质量 layer C accurate EN **19.5** / ZH **12.5**、InstructTTSEval 宏平均 EN **69.5** / ZH **76.6**。
 
+与以对话为中心的音频大模型不同，本文不追求实时全双工交互，而是在 1B 级主干上把五个可量化的单轮语音任务做到可用，并把代价显式标注出来。
+
 报告同时披露了评测口径中的关键限制：Caption 与 QA 属**同域 held-out**，ASR 训练使用了 LibriSpeech 的 train 划分，音色设计训练集包含 InstructTTSEval 分布上的蒸馏数据。因此上述部分指标应理解为"同分布上限"而非跨域泛化能力，这一点对下游使用者尤其重要。
 
 > **Abstract (EN)** — VoxCPM-Unified-1B is a bilingual speech foundation model that serves ASR, TTS, speech captioning, attribute QA and voice design from a single set of weights, routed entirely by instruction tags in the data pipeline. The backbone pairs a 28-layer VoxCPM-1b transformer with FSQ 512/9 quantization, an 8-layer residual language model and a fully fine-tuned Qwen3-Omni audio tower. Trained in two stages (~500k steps on 16×H100), it reaches 3.88% combined ASR error, 2.089% / 1.146% Seed-TTS WER/CER for EN/ZH, and remains competitive with task-specific baselines. We explicitly disclose benchmark overlap that makes several numbers same-domain rather than cross-domain.
 
 ---
 
-## 1. 模型定位
+## 1. 引言：背景与动机
 
-### 1.1 一个模型，五种能力
+### 1.1 一个碎片化的语音技术栈
+
+语音交互要解决三类问题：把声音换成文本（语音识别），把文本换成声音（语音合成），以及"关于声音本身"的问题——这是什么音色、什么情绪、说了什么内容。第三类在过去被拆成若干小任务：说话人识别、情感识别、音频描述、音频问答，每个都有自己的模型、标签体系和标注规范。
+
+这种碎片化在工程上代价很高。同一条音频要在三条流水线里被编码三次；每个任务各自拥有权重、推理脚本、加速方案和回归测试；一个能力上的改进——比如更好的声学表征——很难迁移到另一个能力上；端侧部署时，模型数量直接决定内存占用与冷启动时间。
+
+大语言模型的经验提示了另一条路：如果文本领域的翻译、摘要、问答可以由一个模型承担，那么语音领域的识别、合成与理解，是否也能收敛到一个模型？
+
+### 1.2 统一模型的两条路线
+
+现有工作大致分成两条路线。
+
+**路线一：音频大模型。** 把音频离散化为 token，与文本 token 一起送入自回归模型，靠大模型的世界知识与指令遵循能力统一处理。AudioLM [1] 证明了音频可以被语言模型化；SpeechGPT [2]、AudioPaLM [3] 把语音对话纳入 LLM；Moshi [4] 进一步做到低延迟全双工；Qwen2-Audio [5]、Qwen2.5-Omni [6]、Qwen3-Omni [7] 则把强音频编码器接到大模型上。这条路线的优势是架构统一、语义先验强，代价有两个：音频 token 的码率与音质之间存在硬约束；模型规模通常在十亿到百亿参数以上，用一个大模型去合成一句话，推理成本远高于专用 TTS。
+
+**路线二：多任务专用结构。** 共享部分 backbone，但每个任务保留专用的输入输出模块。这种方案灵活，参数总量却更大，任务间的表征依然割裂，没有真正解决重复建模的问题。
+
+本文走的是中间路线：**共享同一个 backbone，用指令路由任务，用两条解码路径分别承担"出文本"与"出音频"**。任务差异交给指令与数据配比，而不是交给网络结构。这样既能让一个 checkpoint 覆盖五项能力，又不必强迫生成路径迁就语言模型的 token 化方式。
+
+### 1.3 四个具体难点
+
+把五个任务塞进一套权重，会遇到四个互相纠缠的问题。
+
+1. **表示的目标冲突。** 理解任务希望表征对噪声、口音、录音条件鲁棒，倾向于抹平细节；生成任务希望表征保留音色、韵律与气息，恰恰需要细节。同一套隐变量很难同时服务两个目标。本文的分工办法是：理解侧交给 Qwen3-Omni audio tower（在大规模音频上预训练，天然偏语义），生成侧交给 FSQ 隐变量加残差语言模型（保留声学细节）。
+2. **优化的相互干扰。** 多任务混训时梯度方向不一致，最先退化的通常是生成质量——TTS 的词错率上升、音色漂移。本文用两阶段课程缓解：先在纯 ASR/TTS 数据上把生成基座学稳，再引入其余任务。
+3. **数据量的巨大落差。** TTS 与 ASR 语料是百万小时量级，描述与属性问答只有几十万行。若按样本数平均，小任务的梯度会被完全淹没；若靠重复采样，又容易过拟合到少量样本。本文用逐任务交叉熵（CE=1.0）保证小任务梯度真实回传，再用显式配比控制曝光。
+4. **评测的可比性。** 同一个"Seed-TTS WER"，是否使用语言模型、是否 beam search、prompt 如何选取，都会带来数个百分点差异。跨论文直接比较数字几乎必然失真。本文因此单列口径表，并明确披露哪些指标属于同域 held-out。
+
+### 1.4 任务定义
+
+记 `x` 为音频、`y` 为文本、`q` 为问题、`a` 为答案、`d` 为音色／风格描述。本文涉及的五个任务可统一写成条件生成：
+
+| 任务 | 条件生成形式 | 训练路由 | 说明 |
+|---|---|---|---|
+| ASR | p(y ∣ x) | `task=asr` | 转写，不涉及风格 |
+| Caption | p(c ∣ x) | `instr=caption` | 输出自然语言描述，而非转写 |
+| QA | p(a ∣ x, q) | `instr=qa` | 答案可以是闭集标签或短语 |
+| TTS | p(x ∣ y) | `instr=synthesize` | 不指定音色，由文本内容决定 |
+| VD | p(x ∣ y, d) | `instr=control` | 音色与风格由描述决定 |
+
+**VD 与音色克隆的区别**值得单独说明，这是外部读者最容易混淆的一点。零样本克隆以参考音频 `r` 为条件，即 p(x ∣ y, r)：给定谁的录音，就模仿谁。音色设计以文本描述为条件，即 p(x ∣ y, d)：没有任何参考音频，音色由"低沉、沙哑、三十岁男性、播客语气"这样的文字决定。本文的正式评测面向后者；但训练混合中确实包含带参考音频的克隆类样本（见 §7.2），因此模型也具备一定克隆能力，这一点在使用边界中必须显式约束（见 §9、§10）。
+
+### 1.5 本文贡献
+
+1. **一个五任务统一的 1B 级语音模型**与完整配方：数据配比（51 条 / 权重 120）、两阶段课程（200k + 300k）、逐任务交叉熵路由。
+2. **一组干净的单变量对照**：在完全相同的基座、数据、学习率与步数下比较 CE=0 与 CE=1，量化"理解侧损失对生成侧的代价"——结论是 ASR 仅 +0.05pp、TTS 反而略好。
+3. **架构对照**：FSQ+RSLM+全量 tower 与 noFSQ/frozen tower 的两条基线相差 3 个百分点以上的 ASR。
+4. **一份显式的评测口径与污染披露**：说明哪些数字是同域上限、哪些受蒸馏数据影响，避免下游误读。
+
+---
+
+## 2. 相关工作
+
+### 2.1 音频语言模型与统一语音-文本建模
+
+把音频当作语言模型的一等公民，是过去三年最活跃的方向。AudioLM [1] 把音频拆成语义 token 与声学 token 两路，先建模语义再补声学细节，验证了"音频可以被语言模型化"这一命题。SpeechGPT [2] 把离散语音 token 接入 LLM，使同一个模型能进行跨模态对话。AudioPaLM [3] 进一步把文本 token 与音频 token 统一到同一词表。Moshi [4] 采用文本流与音频流并行的双流结构，把"听"与"说"放在同一时间轴上推进，做到低延迟全双工对话。Qwen 系列 [5][6][7] 则把强音频编码器接到大语言模型上，强调理解与生成的一体化。
+
+这条路线的主战场是**对话与理解**：合成质量通常不是首要优化目标，音频 token 的音质上限也受编解码器约束；同时模型规模大，端到端部署成本高。本文与之的最大差异是**定位**——不做实时对话，只做五个单轮语音任务；以及**生成路径**——不用 codec 语言模型直接出 token，而用 FSQ 隐变量加流匹配解码。
+
+### 2.2 神经音频编解码与离散表示
+
+生成式音频建模的底座是神经编解码器。SoundStream [8] 与 EnCodec [9] 用残差向量量化（RVQ）把波形压成低码率离散序列，配以对抗损失与多尺度重建损失，成为音频语言模型的基础设施。DAC [10] 改进了 RVQ 的损失与判别器设计，进一步逼近高保真重建。
+
+量化方案本身也在演进。FSQ [11] 用有界标量量化替代码本学习，把每个隐维度直接舍入到固定级别数，从而规避码本塌缩、承诺损失与辅助正则——码本规模由维度与级别数隐式决定。本文采用 512 维、9 级的 FSQ 配置。
+
+另一条路线是**语义 token**：CosyVoice [12] 使用 ASR 监督得到的语义单元作为中间表示，牺牲一部分声学细节换取稳定性与可控性。本文的选择介于两者之间：用 FSQ 承担声学量化，再叠加 8 层残差语言模型（RSLM）做残差细化，试图同时获得离散表示的稳定性与连续信号的细节。
+
+### 2.3 生成式 TTS：从编解码语言模型到流匹配
+
+VALL-E [13] 把 TTS 形式化为条件编解码语言模型：先自回归生成第一层码本的 token，再用非自回归模型补齐其余层，使零样本克隆成为范式。CosyVoice [12] 转向"语义 token + 流匹配"的两段式结构，在稳定性与可控性上更进一步。Seed-TTS [14] 则以一组变体（自回归与扩散）系统性地推进零样本合成，并把评测标准化为 WER 与说话人相似度并重——本文直接沿用其基准与口径。
+
+在声学生成端，流匹配 [16] 因训练目标简单、采样路径可控，逐渐取代传统扩散成为主流选择。F5-TTS [15] 用 flow matching 配合 DiT 结构，去掉了时长预测器与音素对齐，简化了流水线。VoxCPM [17] 则提出分层语义—声学建模，以 tokenizer-free 的方式直接建模连续语音表示，本文的 backbone、AudioVAE 与 LocDiT 解码器即来源于此。
+
+本文在这一脉络上的改动是：在 VoxCPM 的连续隐变量与流匹配解码之上叠加 FSQ 与 RSLM，并把生成路径与理解路径放进同一个 backbone，由指令切换。
+
+### 2.4 描述与指令化语音控制
+
+用自然语言控制合成，是近两年 TTS 的主要演进方向。InstructTTS [18] 较早用自然语言风格提示替代固定风格标签，验证了"描述即控制"的可行性。数据侧，ParaSpeechCaps [19] 用自动标注把富风格描述扩展到大规模，CapSpeech [20] 则同时提供风格描述数据与下游应用基准。评测侧，InstructTTSEval [21] 用复杂自然语言指令衡量指令遵循能力，把评测拆成属性控制（APS）、描述遵循（DSD）与角色扮演（RP）三个维度——本文的 VD 评测即采用这一框架。
+
+本文的一个结构性设计是把两个方向接成闭环：**Caption 是"从音频到描述"的理解任务，VD 是"从描述到音频"的生成任务**。二者共享同一套描述语汇，理论上可以互相增强；本文只做到分别可用，尚未验证闭环收益，这一点在 §11 中列为后续工作。
+
+### 2.5 语音识别基座
+
+ASR 的技术路线经历了从混合模型到端到端、再到自监督预训练的迁移。wav2vec 2.0 [22] 用对比学习在无标注音频上预训练，大幅降低了对标注数据的依赖；Whisper [23] 用大规模弱监督把多语种识别推到可用水平；Conformer [24] 把卷积的局部性与注意力的全局性结合，长期是声学建模的默认结构。
+
+本文并不从头训练声学前端，而是复用 Qwen3-Omni [7] 的 audio tower 并做全量微调：声学建模交给一个已在大规模音频上训练过的编码器，backbone 专注"声学表征 → 文本"的映射以及与其他任务的共享。代价是 tower 参数量大（30B-A3B），必须以较小的学习率（1e-5）单独控制，否则容易破坏其预训练表征。
+
+### 2.6 数据与评测生态
+
+训练侧，Emilia [25] 提供了中英双语、大规模、带丰富标注的语音语料，是本文 TTS 与 ASR 的主粮。识别评测采用 LibriSpeech [28] 与 AISHELL-1 [27] 的标准 held-out 划分；合成评测采用 Seed-TTS [14]；外部音频理解采用 AIR-Bench [26]；指令合成采用 InstructTTSEval [21]。
+
+需要强调的是，**这些基准的口径并不统一**：ASR 是否外接语言模型、TTS 的 prompt 如何选取、描述类指标由谁打分，都会显著改变绝对数值。本文在 §7 给出完整口径表，并在 §7.2 披露同域重叠，目的正是让读者能判断哪些比较是成立的。
+
+### 2.7 本文的定位
+
+| 工作 | 覆盖任务 | 生成路径 | 理解前端 | 与本文的关系 |
+|---|---|---|---|---|
+| VALL-E [13] | 零样本 TTS | 编解码语言模型（AR + NAR） | 无 | 生成式 TTS 的范式起点 |
+| CosyVoice [12] | TTS / 克隆 / 指令 | 监督语义 token + 流匹配 | 无 | 语义 token 路线代表 |
+| Seed-TTS [14] | TTS / 克隆 | 自回归与扩散变体 | 无 | 评测基准来源 |
+| VoxCPM [17] | TTS / 克隆 | 连续隐变量 + LocDiT | 无 | 骨干与 AudioVAE 来源 |
+| Moshi [4] | 实时语音对话 | 双流编解码语言模型 | 大模型 | 交互路线代表 |
+| Qwen3-Omni [7] | 音频理解 / 语音对话 | LLM 解码 | 大模型 tower | 理解塔来源 |
+| **本文** | **ASR / TTS / Caption / QA / VD** | **FSQ + LocDiT + RSLM** | **Qwen3-Omni tower（全量微调）** | **五任务单 checkpoint** |
+
+与表中最接近的两类工作相比，本文的差异可以概括为两点。相对 VoxCPM、CosyVoice 这类合成专用模型，本文增加了理解路径与三个理解任务，代价是生成质量的小幅下降（0.2pp 量级）。相对 Moshi、Qwen3-Omni 这类音频大模型，本文不追求实时交互与通用对话，而是以 1B 级主干换取更低的部署成本，并把评测集中在五个可量化的语音任务上。
+
+---
+
+## 3. 模型定位
+
+### 3.1 一个模型，五种能力
 
 `VoxCPM-Unified-1B` 不是五个独立 checkpoint 的集合，而是一个**全任务统一模型**。五种能力通过数据侧的 `extra_info` 指令字段路由到同一套权重：
 
@@ -44,7 +156,7 @@ VoxCPM-Unified-1B 是一个中英双语的统一语音模型。与"为每个任�
 
 理解类任务共用同一条"音频 → tower → prenet → backbone → 文本"路径，生成类任务共用同一条"文本 → backbone → FSQ/RSLM → AudioVAE → 波形"路径。指令既是任务开关，也是同一路径内的行为约束。
 
-### 1.2 为什么要统一，以及代价
+### 3.2 为什么要统一，以及代价
 
 统一模型的直接收益是**部署与维护成本**：一个 checkpoint、一套推理脚本、一次量化与加速工作即可覆盖五类需求。
 
@@ -58,9 +170,9 @@ VoxCPM-Unified-1B 是一个中英双语的统一语音模型。与"为每个任�
 
 ---
 
-## 2. 模型架构
+## 4. 模型架构
 
-### 2.1 总览
+### 4.1 总览
 
 | 模块 | 配置 |
 |---|---|
@@ -71,17 +183,17 @@ VoxCPM-Unified-1B 是一个中英双语的统一语音模型。与"为每个任�
 | 特征维度 | `feat_dim=64` |
 | 关键开关 | `use_scalar_quantization=True`、`residual_lm_mode=True`、`no_residual_lm=False`、`asr_qwen_audio_prenet=True`、`asr_qwen_audio_direct=False` |
 
-### 2.2 理解路径（ASR / Caption / QA）
+### 4.2 理解路径（ASR / Caption / QA）
 
 音频经 Qwen3-Omni audio tower 编码，通过 audio prenet 与 1 层双向 prenet LM 对齐到文本空间，再与文本指令拼接后送入 base LM，自回归输出文本。
 
 > **部署注意**：必须开启 `--enable-asr-instruction`。该开关关闭时，`instr=caption` / `instr=qa` 会**静默退化为普通 ASR**——不报错，但输出变成转写结果。这是该架构最容易被误配置的一处。
 
-### 2.3 生成路径（TTS / VD）
+### 4.3 生成路径（TTS / VD）
 
 文本与指令进入 base LM，得到隐变量后经 LocDiT 流匹配解码，配合 FSQ 512/9 标量量化与 8 层 RSLM 做残差细化，最后由 AudioVAE 解码为 48 kHz 波形。`instr=synthesize` 为纯朗读合成，`instr=control` 依据文本中的音色／风格描述做可控合成。
 
-### 2.4 与消融臂的架构差异
+### 4.4 与消融臂的架构差异
 
 | 臂 | 音频生成 | Qwen tower | 说明 |
 |---|---|---|---|
@@ -95,9 +207,9 @@ VoxCPM-Unified-1B 是一个中英双语的统一语音模型。与"为每个任�
 
 ---
 
-## 3. 训练数据
+## 5. 训练数据
 
-### 3.1 组成与配比
+### 5.1 组成与配比
 
 训练集共 **51 条数据项、总权重 120**。配比按三层控制：
 
@@ -114,7 +226,7 @@ VoxCPM-Unified-1B 是一个中英双语的统一语音模型。与"为每个任�
 | 生成 VD | **30.0** | 25.0% | 27 个集合；音色池主集 19.56 + 其他可控语音 10.44 |
 | **合计** | **120.0** | **100%** | 51 条；理解 30 + 生成 90 |
 
-### 3.2 主要数据源
+### 5.2 主要数据源
 
 **公开数据集（可直接引用）**
 
@@ -132,7 +244,7 @@ VoxCPM-Unified-1B 是一个中英双语的统一语音模型。与"为每个任�
 
 **污染披露**：VD 训练集中包含 4 个在 InstructTTSEval 分布上做蒸馏的集合，部分样本含评测原文。这批数据已确认纳入训练，因此 **ITE 指标应视为同分布／偏乐观结果**，不能当作完全无污染的泛化指标。
 
-### 3.3 数据曝光
+### 5.3 数据曝光
 
 300k 步 × GBS 16 ≈ **480 万样本**；checkpoint 记账的 `audio_duration_consumed` 合计约 **3.94 万音频小时**（平均约 29.5 秒/样本）。
 
@@ -151,19 +263,19 @@ VoxCPM-Unified-1B 是一个中英双语的统一语音模型。与"为每个任�
 
 **读法**：第二阶段的 300k 步并不是从零学 TTS，而是"保住生成、补上理解与音色设计"。这一点解释了为什么生成侧指标在 300k 期间基本稳定、而 ASR 大幅下降。
 
-### 3.4 配比设计逻辑
+### 5.4 配比设计逻辑
 
 - **理解 : 生成 = 1 : 3** — 生成仍是主体，避免多任务理解数据把 TTS 拉崩；同时以 30 份理解数据补足 ASR / QA / Caption。
 - **ASR : QA : Caption = 8 : 1 : 1** — ASR 是理解侧主粮，QA 与 Caption 是小份"能力注入"。
 - **TTS : VD = 2 : 1** — 相较早期 5 : 1 显著提高 VD 曝光，纯 TTS 仍占生成侧三分之二。
 - **bench ASR ~2.5 epoch** — AISHELL / LibriSpeech 训练集高曝光，是 ASR 从 6–7% 降到 3.88% 的主要原因之一。
-- **Caption / QA 低曝光 + 独立 CE=1.0** — 靠逐任务交叉熵而非高频重复维持行为，这也是关闭 CE 会直接丢失能力（见 §6.3）的原因。
+- **Caption / QA 低曝光 + 独立 CE=1.0** — 靠逐任务交叉熵而非高频重复维持行为，这也是关闭 CE 会直接丢失能力（见 §8.3）的原因。
 
 ---
 
-## 4. 训练方法
+## 6. 训练方法
 
-### 4.1 两阶段课程
+### 6.1 两阶段课程
 
 | 阶段 | 步数 | 数据 | 目标 |
 |---|---:|---|---|
@@ -174,7 +286,7 @@ VoxCPM-Unified-1B 是一个中英双语的统一语音模型。与"为每个任�
 
 这样安排的原因：直接从零混训五任务容易让 TTS / ASR 欠训；先用 200k 把生成基座学稳，再用 300k 做多任务扩展，收敛更稳定。同批次数据下的其他尝试也印证了这一点——CE=0.1 + 旧版 VD 的方案 ASR 5.54%、QA 38.0；CE=0 的方案则完全丢失 QA / Caption 能力。
 
-### 4.2 超参数
+### 6.2 超参数
 
 | 项 | 值 |
 |---|---|
@@ -190,7 +302,7 @@ VoxCPM-Unified-1B 是一个中英双语的统一语音模型。与"为每个任�
 | 保存 | 每 50k 保存，retain 50k |
 | 训练内 eval | ASR 每 2000 步、单样本、max 200 tokens；生成侧锁定 1/2000/200；最终以离线全量评测为准 |
 
-### 4.3 Loss 与任务路由
+### 6.3 Loss 与任务路由
 
 | 项 | 设置 |
 |---|---|
@@ -203,14 +315,14 @@ VoxCPM-Unified-1B 是一个中英双语的统一语音模型。与"为每个任�
 
 对开源复现者而言，**CE 设置是本配方最关键的开关**：把它调成 0 不会报错，也不会让训练发散，只会让模型安静地失去 QA 与 Caption 能力。
 
-### 4.4 训练稳定性与吞吐
+### 6.4 训练稳定性与吞吐
 
 - 全程 **0 skipped step、0 NaN**，梯度范数稳定，无数据路由异常。
 - 稳态约 **0.75 s/iter**；300k 步约 **64 小时**（16×H100）。
 - 末步（300k）损失近似：`lm loss 0.93`、`diff 1.06`、`stop_ce 0.043`、`transcribe_ce 0.309`、`caption_ce 0.449`、`qa_ce 0.121`。
 - 保存点：50k / 100k / 150k / 200k / 250k / 300k；主模型取 300k。
 
-### 4.5 Checkpoint 选择依据
+### 6.5 Checkpoint 选择依据
 
 | step | ASR 合并 | Seed-TTS EN（WER/SIM） | Seed-TTS ZH（CER/SIM） | ITE EN/ZH |
 |---:|---:|---:|---:|---:|
@@ -229,9 +341,9 @@ VoxCPM-Unified-1B 是一个中英双语的统一语音模型。与"为每个任�
 
 ---
 
-## 5. 评测设置
+## 7. 评测设置
 
-### 5.1 基准与口径
+### 7.1 基准与口径
 
 | 能力 | Benchmark | 口径 | 样本量 |
 |---|---|---|---:|
@@ -245,7 +357,7 @@ VoxCPM-Unified-1B 是一个中英双语的统一语音模型。与"为每个任�
 | 生成鲁棒性 | MINT-Bench quick200 | WER / final / IF | EN 83 / ZH 79 |
 | 自然度 | VOC arena200 | composite / gate / pairwise Bradley-Terry | 200 × 3 对 |
 
-### 5.2 数据重叠与污染披露
+### 7.2 数据重叠与污染披露
 
 本节是本报告最需要被下游读者认真阅读的部分。**多项指标是"同域 held-out"，而非跨域泛化。**
 
@@ -267,9 +379,9 @@ VoxCPM-Unified-1B 是一个中英双语的统一语音模型。与"为每个任�
 
 ---
 
-## 6. 实验结果
+## 8. 实验结果
 
-### 6.1 主结果（300k）
+### 8.1 主结果（300k）
 
 | 能力 | Benchmark | 指标 | 结果 |
 |---|---|---|---:|
@@ -294,7 +406,7 @@ VoxCPM-Unified-1B 是一个中英双语的统一语音模型。与"为每个任�
 
 Caption layer A（n=200）：empty 0、template leak 0、repeated 0、generic duplicate 17.5%；平均 42.56 词 / 1.765 句。
 
-### 6.2 消融：300k 五臂对照
+### 8.2 消融：300k 五臂对照
 
 **ASR / TTS**
 
@@ -324,9 +436,9 @@ Caption layer A（n=200）：empty 0、template leak 0、repeated 0、generic du
 
 **注③**：Caption layer C 的样本量在旧臂为 n=100、本模型为 n=200，跨臂差异应按噪声解读。
 
-**注④**：本节只在少数确有意义的位置标注了列最优（如 ASR 3.83、TTS EN 2.061、TTS ZH 1.101）。逐列取最大值会选出退化臂或不同样本子集上的数字，不具可比性。"最优"应以 §6.3 的单变量对照和 §6.5 的综合判断为准。
+**注④**：本节只在少数确有意义的位置标注了列最优（如 ASR 3.83、TTS EN 2.061、TTS ZH 1.101）。逐列取最大值会选出退化臂或不同样本子集上的数字，不具可比性。"最优"应以 §8.3 的单变量对照和 §8.5 的综合判断为准。
 
-### 6.3 关键单变量：CE=0 与 CE=1
+### 8.3 关键单变量：CE=0 与 CE=1
 
 Abl-CE0 与本模型共享基座、数据配置、数据世代、学习率、步数与保存策略，**唯一差异是 Caption / QA 的交叉熵 0.0 与 1.0**。这是全部实验中最干净的一组对照：
 
@@ -344,7 +456,7 @@ Abl-CE0 与本模型共享基座、数据配置、数据世代、学习率、步
 
 **结论**：Caption / QA 的 CE=1.0 对生成侧没有实质损害（TTS 甚至略好），对 ASR 几乎免费，但它是这两项能力存在的**必要条件**。唯一可复现的负信号是英文 APS（61.8 vs 73.0），可以后续单独修，不足以否定 CE=1。
 
-### 6.4 与基座及参照线的关系
+### 8.4 与基座及参照线的关系
 
 | 模型 | ASR | TTS EN | TTS ZH | QA EN | Caption C EN/ZH | ITE EN/ZH | 说明 |
 |---|---:|---:|---:|---:|---:|---:|---|
@@ -355,7 +467,7 @@ Abl-CE0 与本模型共享基座、数据配置、数据世代、学习率、步
 - 基座的纯 TTS 更强（EN 1.864 / ZH 1.033），但没有 QA / Caption / VD。
 - 参照线 R1 在 ITE 与 Caption 上略高、TTS 明显更差。本模型按"五任务平衡 + TTS/ASR"选取，而非按单一 ITE 指标选优。
 
-### 6.5 结果解读
+### 8.5 结果解读
 
 1. **300k 是 ASR 与 TTS 的共同最佳点。** ASR 6.87 → 3.88，TTS EN 2.089 / ZH 1.146；中段的 TTS 噪声不改变终点优势。
 2. **理解能力来自 CE=1 + 高曝光 bench ASR。** QA 39.9/64.7、Caption 19.5/12.5 不是靠高频重复，而是靠逐任务 CE 回传梯度；bench ASR 约 2.5 epoch 把 ASR 从 6–7% 拉到 3.88%。
@@ -366,9 +478,9 @@ Abl-CE0 与本模型共享基座、数据配置、数据世代、学习率、步
 
 ---
 
-## 7. 使用说明
+## 9. 使用说明
 
-### 7.1 支持的输入输出
+### 9.1 支持的输入输出
 
 | 用途 | 输入 | 输出 | 关键参数 |
 |---|---|---|---|
@@ -378,21 +490,21 @@ Abl-CE0 与本模型共享基座、数据配置、数据世代、学习率、步
 | TTS | 文本 | 音频（AudioVAE 解码，48 kHz） | `instr=synthesize` |
 | 音色设计 | 文本 + 音色／风格描述 | 音频（AudioVAE 解码，48 kHz） | `instr=control` |
 
-### 7.2 推理配置
+### 9.2 推理配置
 
 - **加载形态必须匹配**：checkpoint 为 `FSQ 512/9 + RSLM 8L + Qwen tower full`。不能混用 `--no-residual-lm`、冻结 tower 或 noFSQ 的推理参数，否则输出会异常但不一定报错。
 - **TTS / VD 主评测口径**：10 steps，CFG 2.0，continuation 模式，max 300 audio tokens。
 - **ASR 主评测口径**：greedy，batch 32，无 LM、无 beam search。
 - **指令开关**：`--enable-asr-instruction` 必须开启，否则 Caption / QA 会静默退化为 ASR。
 
-### 7.3 已知失败模式
+### 9.3 已知失败模式
 
 - **长音频 runaway**：LibriSpeech test-other 中出现 1 例重复生成未终止（占比 < 0.04%），建议部署侧设置最大 token 与重复惩罚兜底。
 - **中文属性问答偏弱**：ZH exact 13.1%，在情绪、人物刻画、场景维度上尤其明显（见附录 B）。
 - **英文音色设计 APS 偏弱**：APS 61.8，对"用自然语言精确指定音色属性"的场景需谨慎。
 - **跨域描述能力未知**：Caption 仅在域内验证，开放域（噪声、远场、多说话人）表现未测。
 
-### 7.4 安全、许可与合规
+### 9.4 安全、许可与合规
 
 本模型具备 TTS、音色设计与音色克隆相关数据训练而来的能力，属于**双用途**技术。发布与使用应至少覆盖以下事项：
 
@@ -403,7 +515,7 @@ Abl-CE0 与本模型共享基座、数据配置、数据世代、学习率、步
 
 ---
 
-## 8. 局限
+## 10. 局限
 
 **评测层面**
 
@@ -425,7 +537,7 @@ Abl-CE0 与本模型共享基座、数据配置、数据世代、学习率、步
 
 ---
 
-## 9. 后续工作
+## 11. 后续工作
 
 按优先级排序：
 
@@ -438,7 +550,7 @@ Abl-CE0 与本模型共享基座、数据配置、数据世代、学习率、步
 
 ---
 
-## 10. 复现与发布状态
+## 12. 复现与发布状态
 
 | 项 | 内容 |
 |---|---|
@@ -461,6 +573,66 @@ Abl-CE0 与本模型共享基座、数据配置、数据世代、学习率、步
 | 正式引用信息 | 待补充 |
 
 > 本仓库当前为**文档发布版本**；代码与权重按上表状态另行发布，发布后本表会同步更新。
+
+---
+
+## 参考文献
+
+[1] Borsos et al. AudioLM: a Language Modeling Approach to Audio Generation. arXiv:2209.03143, 2022.
+
+[2] Zhang et al. SpeechGPT: Empowering Large Language Models with Intrinsic Cross-Modal Conversational Abilities. arXiv:2305.11000, 2023.
+
+[3] Rubenstein et al. AudioPaLM: A Large Language Model That Can Speak and Listen. arXiv:2306.12925, 2023.
+
+[4] Défossez et al. Moshi: a Speech-Text Foundation Model for Real-Time Dialogue. arXiv:2410.00037, 2024.
+
+[5] Chu et al. Qwen2-Audio Technical Report. arXiv:2407.10759, 2024.
+
+[6] Xu et al. Qwen2.5-Omni Technical Report. arXiv:2503.20215, 2025.
+
+[7] Xu et al. Qwen3-Omni Technical Report. arXiv:2509.17765, 2025.
+
+[8] Zeghidour et al. SoundStream: An End-to-End Neural Audio Codec. arXiv:2107.03312, 2021.
+
+[9] Défossez et al. High Fidelity Neural Audio Compression. arXiv:2210.13438, 2022.
+
+[10] Kumar et al. High-Fidelity Audio Compression with Improved RVQGAN. arXiv:2306.06546, 2023.
+
+[11] Mentzer et al. Finite Scalar Quantization: VQ-VAE Made Simple. arXiv:2309.15505, 2023.
+
+[12] Du et al. CosyVoice: A Scalable Multilingual Zero-shot Text-to-Speech Synthesizer based on Supervised Semantic Tokens. arXiv:2407.05407, 2024.
+
+[13] Wang et al. Neural Codec Language Models are Zero-Shot Text to Speech Synthesizers. arXiv:2301.02111, 2023.
+
+[14] Anastassiou et al. Seed-TTS: A Family of High-Quality Versatile Speech Generation Models. arXiv:2406.02430, 2024.
+
+[15] Chen et al. F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching. arXiv:2410.06885, 2024.
+
+[16] Lipman et al. Flow Matching for Generative Modeling. arXiv:2210.02747, 2022.
+
+[17] Zhou et al. VoxCPM: Tokenizer-Free TTS for Context-Aware Speech Generation and True-to-Life Voice Cloning. arXiv:2509.24650, 2025.
+
+[18] Yang et al. InstructTTS: Modelling Expressive TTS in Discrete Latent Space with Natural Language Style Prompt. arXiv:2301.13662, 2023.
+
+[19] Diwan et al. Scaling Rich Style-Prompted Text-to-Speech Datasets (ParaSpeechCaps). arXiv:2503.04713, 2025.
+
+[20] Wang et al. CapSpeech: Enabling Downstream Applications in Style-Captioned Text-to-Speech. arXiv:2506.02863, 2025.
+
+[21] Huang et al. InstructTTSEval: Benchmarking Complex Natural-Language Instruction Following in Text-to-Speech Systems. arXiv:2506.16381, 2025.
+
+[22] Baevski et al. wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations. arXiv:2006.11477, 2020.
+
+[23] Radford et al. Robust Speech Recognition via Large-Scale Weak Supervision. arXiv:2212.04356, 2022.
+
+[24] Gulati et al. Conformer: Convolution-augmented Transformer for Speech Recognition. arXiv:2005.08100, 2020.
+
+[25] He et al. Emilia: An Extensive, Multilingual, and Diverse Speech Dataset for Large-Scale Speech Generation. arXiv:2407.05361, 2024.
+
+[26] Yang et al. AIR-Bench: Benchmarking Large Audio-Language Models via Generative Comprehension. arXiv:2402.07729, 2024.
+
+[27] Bu et al. AISHELL-1: An Open-Source Mandarin Speech Corpus and a Speech Recognition Baseline. arXiv:1709.05522, 2017.
+
+[28] Panayotov et al. LibriSpeech: An ASR Corpus Based on Public Domain Audio Books. ICASSP, 2015.
 
 ---
 

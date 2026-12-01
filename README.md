@@ -4,7 +4,7 @@
 
 > *One set of weights, five speech capabilities.* A bilingual (EN/ZH) speech foundation model that covers recognition, synthesis, captioning, attribute QA and voice design through a single instruction-routed checkpoint — no per-task models, no per-task serving stacks.
 
-[技术报告](docs/technical-report.md) · [模型卡片](MODEL_CARD.md) · [评测口径](#评测口径与已知偏差) · [已知限制](#已知限制)
+[技术报告](docs/technical-report.md) · [PDF 版](docs/technical-report.pdf) · [模型卡片](MODEL_CARD.md) · [评测口径](#评测口径与已知偏差) · [已知限制](#已知限制)
 
 ---
 
@@ -67,14 +67,17 @@
 ├── README.md                     # 本文件
 ├── MODEL_CARD.md                 # 模型卡片（HF 风格）
 ├── docs/
-│   └── technical-report.md       # 技术报告：完整方法、消融与评测
+│   ├── technical-report.md       # 技术报告：背景、相关工作、方法、消融与评测
+│   └── technical-report.pdf      # 同一报告的排版版本
+├── tools/
+│   └── build_pdf.py              # Markdown → PDF 构建脚本（Chrome 无头 + pypdf）
 ├── CITATION.cff
 ├── CHANGELOG.md
 ├── NOTICE
 └── LICENSE                       # Apache-2.0
 ```
 
-**当前状态：文档发布版本。** 训练脚本、推理脚本、模型权重与评测原始分数按 [技术报告 §10](docs/technical-report.md#10-复现与发布状态) 的发布状态表另行发布，发布后本仓库同步更新。
+**当前状态：文档发布版本。** 训练脚本、推理脚本、模型权重与评测原始分数按 [技术报告 §12](docs/technical-report.md#12-复现与发布状态) 的发布状态表另行发布，发布后本仓库同步更新。
 
 ## 评测口径与已知偏差
 
