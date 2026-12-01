@@ -232,6 +232,7 @@ body {
 .cover h1 {
   font-size: 30pt; line-height: 1.25; margin: 0 0 6mm; font-weight: 700;
   letter-spacing: -.01em; border: 0; padding: 0;
+  font-family: "Helvetica Neue", "PingFang SC", sans-serif;
 }
 .cover .sub {
   font-size: 13pt; color: #444; line-height: 1.6; margin: 0 0 14mm;
