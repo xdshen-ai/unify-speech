@@ -48,6 +48,14 @@
 
 这是一个刻意的工程取舍，而非能力上限。若只需要纯 TTS，请使用阶段一基座；若需要五项能力同时可用，本模型是当前最均衡的选择。
 
+## 架构一览
+
+![VoxCPM-Unified-1B 架构](assets/architecture.png)
+
+两条路径共享同一个 TSLM 主干，由指令路由：**理解路径**（左）把音频送入 Qwen3-Omni audio tower 与 audio prenet，由新增的文本头直接输出转写／描述／答案；**生成路径**（右）经 FSQ 标量语义量化、残差声学语言模型（RALM / RSLM）与 LocDiT 流匹配解码，最后由 AudioVAE 输出 48 kHz 波形。橙色虚线框为相对 [VoxCPM2](https://github.com/OpenBMB/VoxCPM) 新增的模块。
+
+可编辑源文件：[assets/architecture.svg](assets/architecture.svg)（由 [tools/build_arch.py](tools/build_arch.py) 生成）。
+
 ## 架构与训练概要
 
 | 项 | 内容 |
@@ -66,11 +74,15 @@
 .
 ├── README.md                     # 本文件
 ├── MODEL_CARD.md                 # 模型卡片（HF 风格）
+├── assets/
+│   ├── architecture.svg          # 架构图源文件（可编辑）
+│   └── architecture.png          # 架构图位图（README 用）
 ├── docs/
 │   ├── technical-report.md       # 技术报告：背景、相关工作、方法、消融与评测
 │   └── technical-report.pdf      # 同一报告的排版版本
 ├── tools/
-│   └── build_pdf.py              # Markdown → PDF 构建脚本（Chrome 无头 + pypdf）
+│   ├── build_pdf.py              # Markdown → PDF 构建脚本（Chrome 无头 + pypdf）
+│   └── build_arch.py             # 架构图生成脚本（输出 SVG）
 ├── CITATION.cff
 ├── CHANGELOG.md
 ├── NOTICE

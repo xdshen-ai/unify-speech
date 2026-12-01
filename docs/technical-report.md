@@ -174,6 +174,10 @@ ASR 的技术路线经历了从混合模型到端到端、再到自监督预训�
 
 ### 4.1 总览
 
+全模型的总体结构见图 1。理解与生成两条路径共享同一个 TSLM 主干，任务差异由指令与数据配比承担，而不是由网络结构承担；橙色虚线框为相对 VoxCPM2 新增的模块，即理解侧的 Qwen3-Omni audio tower 与生成/理解共用主干之后的文本头。
+
+![图 1　VoxCPM-Unified-1B 总体架构。同一套 TSLM 权重经指令路由到两条路径：理解路径（左）将音频送入 Qwen3-Omni audio tower 与 audio prenet，由文本头直接输出转写、描述或答案；生成路径（右）依次经过 FSQ 标量语义量化、残差声学语言模型（RALM / RSLM）与 LocDiT 流匹配解码，最终由 AudioVAE 解码为 48 kHz 波形。⊕ 表示标量语义隐变量与声学嵌入的融合，E 为其旁路。橙色虚线框为相对 VoxCPM2 新增的模块。](../assets/architecture.svg)
+
 | 模块 | 配置 |
 |---|---|
 | Base LM | VoxCPM-1b：28 层，hidden 2048，FFN 6144，16 heads，GQA（2 query groups，kv_channels 128），RoPE，RMSNorm，vocab 73,448，tied embeddings，训练序列 4096（RoPE 最大 32k） |

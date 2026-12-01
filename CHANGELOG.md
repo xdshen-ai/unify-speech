@@ -12,6 +12,7 @@
 - PDF 版本：`docs/technical-report.pdf`，由 `tools/build_pdf.py` 从 Markdown 构建（无头 Chrome 排版 + 页码叠加）。
 - 模型卡片：`MODEL_CARD.md`，含用途边界、评测数据、训练数据构成与伦理考量。
 - `README.md`：能力总览、结果速览、架构概要、评测偏差说明与已知限制。
+- 架构图：`assets/architecture.svg` / `.png`，以 VoxCPM2 架构图为底、叠加理解路径（Qwen3-Omni audio tower + 文本头），由 `tools/build_arch.py` 生成。
 
 ### 模型
 

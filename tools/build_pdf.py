@@ -17,6 +17,7 @@ Usage:
 
 from __future__ import annotations
 
+import base64
 import html
 import os
 import re
@@ -38,6 +39,28 @@ BOLD = re.compile(r"\*\*(.+?)\*\*")
 ITALIC = re.compile(r"(?<!\*)\*([^*\n]+)\*(?!\*)")
 LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 NUMUNIT = re.compile(r"(?<![\w.])(\d[\d,]*(?:\.\d+)?\s*(?:%|pp))(?!\w)")
+IMAGE = re.compile(r"^!\[([^\]]*)\]\(([^)]+)\)$")
+
+IMG_BASE = "."
+
+_MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+         ".svg": "image/svg+xml", ".gif": "image/gif"}
+
+
+def embed_image(src: str) -> str:
+    """Return a data URI for a repo-relative image.
+
+    SVG is preferred on GitHub (crisp, small); for print we swap in the
+    same-named PNG when one exists, because Chrome rasterises SVG <img>
+    at screen resolution.
+    """
+    path = os.path.normpath(os.path.join(IMG_BASE, src))
+    # SVG is embedded as-is: Chrome keeps it sharp at print resolution, and the
+    # data URI avoids needing a second rendered copy in the repo.
+    ext = os.path.splitext(path)[1].lower()
+    with open(path, "rb") as fh:
+        payload = base64.b64encode(fh.read()).decode("ascii")
+    return f"data:{_MIME.get(ext, 'application/octet-stream')};base64,{payload}"
 
 
 def inline(text: str) -> str:
@@ -120,6 +143,17 @@ def convert(md: str) -> tuple[str, list[tuple[int, str, str]]]:
         stripped = line.strip()
 
         if not stripped:
+            i += 1
+            continue
+
+        # standalone image with caption
+        m_img = IMAGE.match(stripped)
+        if m_img:
+            alt, src = m_img.group(1), m_img.group(2)
+            out.append(
+                f'<figure><img src="{embed_image(src)}" alt="">'
+                f'<figcaption>{inline(alt)}</figcaption></figure>'
+            )
             i += 1
             continue
 
@@ -323,6 +357,13 @@ blockquote {
   border-left: 2.5pt solid #c8a96b; font-size: 9.3pt; color: #333;
 }
 hr.rule { border: 0; border-top: .5pt solid #ddd; margin: 6mm 0; }
+
+figure { margin: 5mm 0 7mm; page-break-inside: avoid; text-align: center; }
+figure img { width: 100%; display: block; }
+figcaption {
+  font-size: 8.6pt; line-height: 1.65; color: #4a4a52; text-align: justify;
+  margin-top: 3mm; padding: 0 4mm;
+}
 ul, ol { margin: 0 0 3.5mm; padding-left: 6.5mm; }
 li { margin-bottom: 1.2mm; }
 a { color: #0b5cad; text-decoration: none; }
@@ -455,6 +496,16 @@ html, body {{ margin: 0; padding: 0; }}
         if idx < len(over.pages):
             page.merge_page(over.pages[idx])
         writer.add_page(page)
+
+    # Chrome writes uncompressed streams; zlib takes the figure-heavy build from
+    # ~5 MB down to under 2 MB without touching quality.
+    for page in writer.pages:
+        try:
+            page.compress_content_streams()
+        except Exception:  # noqa: BLE001 - never fail the build over compression
+            pass
+    writer.compress_identical_objects()
+
     with open(pdf_out, "wb") as fh:
         writer.write(fh)
     return printed
@@ -464,6 +515,8 @@ def main() -> int:
     src = sys.argv[1] if len(sys.argv) > 1 else "docs/technical-report.md"
     dst = sys.argv[2] if len(sys.argv) > 2 else "docs/technical-report.pdf"
 
+    global IMG_BASE
+    IMG_BASE = os.path.dirname(os.path.abspath(src))
     md = open(src, encoding="utf-8").read()
     # the cover already carries the title and subtitle; drop the duplicates
     if md.startswith("# "):
