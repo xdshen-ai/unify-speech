@@ -12,7 +12,7 @@
 - 汇报速览（给评审的浓缩版）：新增"为什么必须先训 ASR+TTS"一节，记录冷启动混训五任务的崩溃现象与两阶段课程的理由；结论 1 补充"上限也下降"。：一张精简架构图、关键数字表、六条结论与一句话总结，两页可读完。
 - 机制分析章节（§9）：补充 CE=1.0 与 CE=0.1 两条探针臂的逐层梯度比值对照（英文赤字在 CE=1.0 下基本消失，中文仍留 4–17× 缺口）。
 - 机制分析章节（§9）：基于逐任务梯度分解的量化结论——方向冲突仅占更新的 1–10%、理解侧有效步长赤字约 75×、新增任务通过稀释锚点造成无向漂移。
-- PDF 版本：`docs/technical-report.pdf`，由 `tools/build_pdf.py` 从 Markdown 构建（无头 Chrome 排版 + 页码叠加）。
+- PDF 版本：`docs/VoxCPM-Unify-3B-技术报告.pdf`，由 `tools/build_pdf.py` 从 Markdown 构建（无头 Chrome 排版 + 页码叠加）。
 - 模型卡片：`MODEL_CARD.md`，含用途边界、评测数据、训练数据构成与伦理考量。
 - `README.md`：能力总览、结果速览、架构概要、评测偏差说明与已知限制。
 - 架构图：`assets/architecture.svg` / `.png`，以 VoxCPM2 架构图为底、叠加理解路径（Qwen3-Omni audio tower + 文本头），由 `tools/build_arch.py` 生成。

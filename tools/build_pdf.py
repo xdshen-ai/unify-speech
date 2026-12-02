@@ -12,7 +12,7 @@ Requires: Google Chrome (or set CHROME_BIN), pypdf, pypdfium2.
 Linux users typically set CHROME_BIN=/usr/bin/google-chrome.
 
 Usage:
-    python3 tools/build_pdf.py docs/technical-report.md docs/technical-report.pdf
+    python3 tools/build_pdf.py docs/technical-report.md docs/VoxCPM-Unify-3B-技术报告.pdf
 """
 
 from __future__ import annotations
@@ -460,7 +460,8 @@ def locate_pages(toc: list[tuple[int, str, str]], texts: list[str], body_start: 
     return pages
 
 
-def stamp_page_numbers(pdf_in: str, pdf_out: str, tmpdir: str, body_start: int) -> int:
+def stamp_page_numbers(pdf_in: str, pdf_out: str, tmpdir: str, body_start: int,
+                       title: str = "") -> int:
     """Overlay 'n / total' on content pages only (cover and TOC stay clean)."""
     from pypdf import PdfReader, PdfWriter
 
@@ -501,6 +502,12 @@ html, body {{ margin: 0; padding: 0; }}
 
     # Chrome writes uncompressed streams; zlib takes the figure-heavy build from
     # ~5 MB down to under 2 MB without touching quality.
+    writer.add_metadata({
+        "/Title": title,
+        "/Subject": "Unified speech understanding and generation",
+        "/Creator": "VoxCPM-Unify-3B technical report build",
+    })
+
     for page in writer.pages:
         try:
             page.compress_content_streams()
@@ -515,23 +522,27 @@ html, body {{ margin: 0; padding: 0; }}
 
 def main() -> int:
     src = sys.argv[1] if len(sys.argv) > 1 else "docs/technical-report.md"
-    dst = sys.argv[2] if len(sys.argv) > 2 else "docs/technical-report.pdf"
+    dst = sys.argv[2] if len(sys.argv) > 2 else "docs/VoxCPM-Unify-3B-技术报告.pdf"
 
     global IMG_BASE
     IMG_BASE = os.path.dirname(os.path.abspath(src))
     md = open(src, encoding="utf-8").read()
+
+    # cover text comes from the markdown so there is a single source of truth
+    h1 = re.search(r"^#\s+(.+)$", md, re.M)
+    sub = re.search(r"^\*\*(.+?)\*\*$", md, re.M)
+    title = h1.group(1).strip() if h1 else "Technical Report"
+    subtitle = sub.group(1).strip() if sub else ""
+
     # the cover already carries the title and subtitle; drop the duplicates
     if md.startswith("# "):
         lines = md.split("\n")[1:]
         while lines and not lines[0].strip():
             lines.pop(0)
-        if lines and lines[0].startswith("**一套权重"):
+        if lines and lines[0].startswith("**"):
             lines.pop(0)
         md = "\n".join(lines)
     body, toc = convert(md)
-
-    title = "VoxCPM-Unify-3B 技术报告"
-    subtitle = "一套权重，五种语音能力：统一语音理解与生成模型（300k Full-Task 版本）"
 
     with tempfile.TemporaryDirectory() as tmp:
         # pass 1: no TOC page numbers, just to learn the pagination
@@ -551,7 +562,7 @@ def main() -> int:
             fh.write(build_html(body, toc, title, subtitle, pages))
         pdf2 = os.path.join(tmp, "pass2.pdf")
         chrome_print(html2, pdf2)
-        printed = stamp_page_numbers(pdf2, dst, tmp, body_start)
+        printed = stamp_page_numbers(pdf2, dst, tmp, body_start, title)
 
     size = os.path.getsize(dst) / 1024
     missing = [a for lvl, _, a in toc if lvl > 1 and a not in pages]
