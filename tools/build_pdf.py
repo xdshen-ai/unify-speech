@@ -76,6 +76,7 @@ def inline(text: str) -> str:
     text = BOLD.sub(r"<strong>\1</strong>", text)
     text = ITALIC.sub(r"<em>\1</em>", text)
     text = LINK.sub(r'<a href="\2">\1</a>', text)
+    text = text.replace("\\|", "|")
     text = NUMUNIT.sub(r'<span class="nw">\1</span>', text)
     for i, code in enumerate(codes):
         text = text.replace(f"\x00{i}\x00", f"<code>{html.escape(code, quote=False)}</code>")

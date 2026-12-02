@@ -4,7 +4,7 @@
 
 > *One set of weights, five speech capabilities.* A bilingual (EN/ZH) speech foundation model that covers recognition, synthesis, captioning, attribute QA and voice design through a single instruction-routed checkpoint — no per-task models, no per-task serving stacks.
 
-[技术报告](docs/technical-report.md) · [PDF 版](docs/technical-report.pdf) · [模型卡片](MODEL_CARD.md) · [评测口径](#评测口径与已知偏差) · [已知限制](#已知限制)
+[技术报告](docs/technical-report.md) · [PDF 版](docs/technical-report.pdf) · [一页速览](docs/technical-report.pdf#page=4) · [模型卡片](MODEL_CARD.md) · [评测口径](#评测口径与已知偏差) · [已知限制](#已知限制)
 
 ---
 
@@ -76,13 +76,16 @@
 ├── MODEL_CARD.md                 # 模型卡片（HF 风格）
 ├── assets/
 │   ├── architecture.svg          # 架构图源文件（可编辑）
-│   └── architecture.png          # 架构图位图（README 用）
+│   ├── architecture.png          # 架构图位图（README 用）
+│   ├── architecture-overview.svg # 一页速览用的精简架构图
+│   └── architecture-overview.png
 ├── docs/
 │   ├── technical-report.md       # 技术报告：背景、相关工作、方法、消融、机制分析与评测
 │   └── technical-report.pdf      # 同一报告的排版版本
 ├── tools/
 │   ├── build_pdf.py              # Markdown → PDF 构建脚本（Chrome 无头 + pypdf）
-│   └── build_arch.py             # 架构图生成脚本（输出 SVG）
+│   ├── build_arch.py             # 架构图生成脚本（输出 SVG）
+│   └── build_arch_overview.py    # 精简架构图生成脚本
 ├── CITATION.cff
 ├── CHANGELOG.md
 ├── NOTICE

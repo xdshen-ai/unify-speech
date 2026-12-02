@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 560" width="1600" height="560">
+<rect width="1600" height="560" fill="#ffffff"/>
+<rect x="40" y="98" width="210" height="66" rx="10" fill="#d9ece2" stroke="#4f9b74" stroke-width="1.7"/>
+<text x="145.0" y="126" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#2f4a3d" text-anchor="middle">Audio</text>
+<text x="145.0" y="148" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#6b6b70" text-anchor="middle">reference / prompt</text>
+<rect x="40" y="244" width="210" height="66" rx="10" fill="#d9ece2" stroke="#4f9b74" stroke-width="1.7"/>
+<text x="145.0" y="272" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#2f4a3d" text-anchor="middle">Audio</text>
+<text x="145.0" y="294" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#6b6b70" text-anchor="middle">to understand</text>
+<rect x="40" y="390" width="210" height="66" rx="10" fill="#f3f3f4" stroke="#a0a0a6" stroke-width="1.7"/>
+<text x="145.0" y="418" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="17" font-weight="600" fill="#4a4a52" text-anchor="middle">Text</text>
+<text x="145.0" y="440" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#6b6b70" text-anchor="middle">+ style description</text>
+<rect x="306" y="98" width="250" height="66" rx="10" fill="#d9ece2" stroke="#4f9b74" stroke-width="1.7"/>
+<text x="431.0" y="136.44" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#2f4a3d" text-anchor="middle">AudioVAE Enc + LocEnc</text>
+<rect x="306" y="244" width="250" height="66" rx="10" fill="#fff4e2" stroke="#e0913a" stroke-width="1.7" stroke-dasharray="6 3"/>
+<text x="431.0" y="282.27" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="700" fill="#8a4a10" text-anchor="middle">Qwen3-Omni tower + prenet</text>
+<rect x="512" y="236" width="37.8" height="19" rx="4" fill="#e0913a" stroke="none" stroke-width="0"/>
+<text x="530.9" y="249.5" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff" text-anchor="middle">NEW</text>
+<rect x="306" y="390" width="250" height="66" rx="10" fill="#f3f3f4" stroke="#a0a0a6" stroke-width="1.7"/>
+<text x="431.0" y="428.44" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#4a4a52" text-anchor="middle">BPE Tokenization</text>
+<polyline points="250,131 300,131" fill="none" stroke="#9a9aa2" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="300,131 291.0,134.78 291.0,127.22" fill="#9a9aa2"/>
+<polyline points="250,277 300,277" fill="none" stroke="#9a9aa2" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="300,277 291.0,280.78 291.0,273.22" fill="#9a9aa2"/>
+<polyline points="250,423 300,423" fill="none" stroke="#9a9aa2" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="300,423 291.0,426.78 291.0,419.22" fill="#9a9aa2"/>
+<rect x="622" y="112" width="300" height="372" rx="14" fill="#fdf0d5" stroke="#d9a441" stroke-width="1.7"/>
+<text x="772.0" y="264.0" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#8a4a10" text-anchor="middle">TSLM</text>
+<text x="772.0" y="300.0" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="16" font-weight="500" fill="#8a5a20" text-anchor="middle">shared backbone</text>
+<text x="772.0" y="326.0" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="400" fill="#8a5a20" text-anchor="middle">VoxCPM-1b · 28L × 2048H</text>
+<text x="772.0" y="350.0" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="400" fill="#8a5a20" text-anchor="middle">vocab 73,448 · seq 4096</text>
+<polyline points="556,131 616,131" fill="none" stroke="#4f9b74" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="616,131 607.0,134.78 607.0,127.22" fill="#4f9b74"/>
+<polyline points="556,277 616,277" fill="none" stroke="#d99a4a" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="616,277 607.0,280.78 607.0,273.22" fill="#d99a4a"/>
+<polyline points="556,423 616,423" fill="none" stroke="#8a8a92" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="616,423 607.0,426.78 607.0,419.22" fill="#8a8a92"/>
+<rect x="1000" y="74" width="330" height="66" rx="10" fill="#fff4e2" stroke="#e0913a" stroke-width="1.7" stroke-dasharray="6 3"/>
+<text x="1165.0" y="103.28" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#1f4a72" text-anchor="middle">Text Head</text>
+<text x="1165.0" y="121.09" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#6b6b70" text-anchor="middle">vocab 73,448</text>
+<rect x="1286" y="66" width="37.8" height="19" rx="4" fill="#e0913a" stroke="none" stroke-width="0"/>
+<text x="1304.9" y="79.5" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff" text-anchor="middle">NEW</text>
+<rect x="1000" y="176" width="330" height="62" rx="10" fill="#e4eef9" stroke="#5b8fc9" stroke-width="1.7"/>
+<text x="1165.0" y="212.27" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="600" fill="#1f4a72" text-anchor="middle">Text  →  ASR / Caption / QA</text>
+<rect x="1000" y="296" width="330" height="68" rx="10" fill="#ece3f6" stroke="#8f74bd" stroke-width="1.7"/>
+<text x="1165.0" y="335.1" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#4a3a72" text-anchor="middle">FSQ 512/9  →  RSLM 8L  →  LocDiT</text>
+<rect x="1000" y="400" width="330" height="62" rx="10" fill="#d9ece2" stroke="#4f9b74" stroke-width="1.7"/>
+<text x="1165.0" y="436.27" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="600" fill="#2f4a3d" text-anchor="middle">AudioVAE Decoder · 48 kHz</text>
+<rect x="1356" y="400" width="148" height="62" rx="10" fill="#fbf4d2" stroke="#d6bd6a" stroke-width="1.7"/>
+<text x="1430.0" y="436.27" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="15.5" font-weight="600" fill="#7a5a18" text-anchor="middle">Audio</text>
+<polyline points="922,298 954,298 954,107 994,107" fill="none" stroke="#d99a4a" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="994,107 985.0,110.78 985.0,103.22" fill="#d99a4a"/>
+<polyline points="954,298 954,330 994,330" fill="none" stroke="#8f74bd" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="994,330 985.0,333.78 985.0,326.22" fill="#8f74bd"/>
+<polyline points="1165.0,140 1165.0,172" fill="none" stroke="#5b8fc9" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1165.0,172 1161.22,163.0 1168.78,163.0" fill="#5b8fc9"/>
+<polyline points="1165.0,364 1165.0,396" fill="none" stroke="#8f74bd" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1165.0,396 1161.22,387.0 1168.78,387.0" fill="#8f74bd"/>
+<polyline points="1165.0,140 1165.0,172" fill="none" stroke="#5b8fc9" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1165.0,172 1161.22,163.0 1168.78,163.0" fill="#5b8fc9"/>
+<polyline points="1330,431 1350,431" fill="none" stroke="#4f9b74" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1350,431 1341.0,434.78 1341.0,427.22" fill="#4f9b74"/>
+<text x="800" y="536" font-family="Helvetica Neue, PingFang SC, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" fill="#6b6b70" text-anchor="middle">one set of weights · task decided by the instruction, not by the network</text>
+</svg>
