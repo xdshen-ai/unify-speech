@@ -4,7 +4,7 @@
 
 > *One set of weights, five speech capabilities.* A bilingual (EN/ZH) speech foundation model that covers recognition, synthesis, captioning, attribute QA and voice design through a single instruction-routed checkpoint — no per-task models, no per-task serving stacks.
 
-[技术报告](docs/technical-report.md) · [PDF 版](docs/VoxCPM-Unify-3B-技术报告.pdf) · [一页速览](docs/VoxCPM-Unify-3B-技术报告.pdf#page=4) · [模型卡片](MODEL_CARD.md) · [评测口径](#评测口径与已知偏差) · [已知限制](#已知限制)
+[技术报告](docs/technical-report.md) · [PDF 版](docs/VoxCPM-Unify-3B.pdf) · [一页速览](docs/VoxCPM-Unify-3B.pdf#page=4) · [模型卡片](MODEL_CARD.md) · [评测口径](#评测口径与已知偏差) · [已知限制](#已知限制)
 
 ---
 
@@ -82,7 +82,7 @@
 │   └── architecture-overview.png
 ├── docs/
 │   ├── technical-report.md       # 技术报告：背景、相关工作、方法、消融、机制分析与评测
-│   └── VoxCPM-Unify-3B-技术报告.pdf   # 同一报告的排版版本
+│   └── VoxCPM-Unify-3B.pdf            # 同一报告的排版版本
 ├── tools/
 │   ├── build_pdf.py              # Markdown → PDF 构建脚本（Chrome 无头 + pypdf）
 │   ├── build_arch.py             # 架构图生成脚本（输出 SVG）

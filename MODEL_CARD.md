@@ -43,7 +43,7 @@ VoxCPM-Unify-3B 是一个中英双语的统一语音模型。它用同一套权�
 
 ### 1.3 相关文档
 
-- 完整方法、背景与相关工作、数据配比、消融与评测：[技术报告](docs/technical-report.md)（[PDF](docs/VoxCPM-Unify-3B-技术报告.pdf)）
+- 完整方法、背景与相关工作、数据配比、消融与评测：[技术报告](docs/technical-report.md)（[PDF](docs/VoxCPM-Unify-3B.pdf)）
 - 变更记录：[CHANGELOG.md](CHANGELOG.md)
 
 ---

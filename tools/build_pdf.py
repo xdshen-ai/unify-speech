@@ -12,7 +12,7 @@ Requires: Google Chrome (or set CHROME_BIN), pypdf, pypdfium2.
 Linux users typically set CHROME_BIN=/usr/bin/google-chrome.
 
 Usage:
-    python3 tools/build_pdf.py docs/technical-report.md docs/VoxCPM-Unify-3B-技术报告.pdf
+    python3 tools/build_pdf.py docs/technical-report.md docs/VoxCPM-Unify-3B.pdf
 """
 
 from __future__ import annotations
@@ -522,7 +522,7 @@ html, body {{ margin: 0; padding: 0; }}
 
 def main() -> int:
     src = sys.argv[1] if len(sys.argv) > 1 else "docs/technical-report.md"
-    dst = sys.argv[2] if len(sys.argv) > 2 else "docs/VoxCPM-Unify-3B-技术报告.pdf"
+    dst = sys.argv[2] if len(sys.argv) > 2 else "docs/VoxCPM-Unify-3B.pdf"
 
     global IMG_BASE
     IMG_BASE = os.path.dirname(os.path.abspath(src))
