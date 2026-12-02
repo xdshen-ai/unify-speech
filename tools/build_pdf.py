@@ -87,8 +87,9 @@ def is_table_row(line: str) -> bool:
 
 
 def split_row(line: str) -> list[str]:
-    body = line.strip().strip("|")
-    return [c.strip() for c in body.split("|")]
+    # "\\|" is an escaped pipe inside a GFM cell; protect it while splitting
+    body = line.strip().strip("|").replace("\\|", "\x00")
+    return [c.strip().replace("\x00", "|") for c in body.split("|")]
 
 
 def align_of(sep: str) -> str | None:

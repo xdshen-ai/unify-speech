@@ -78,7 +78,7 @@
 │   ├── architecture.svg          # 架构图源文件（可编辑）
 │   └── architecture.png          # 架构图位图（README 用）
 ├── docs/
-│   ├── technical-report.md       # 技术报告：背景、相关工作、方法、消融与评测
+│   ├── technical-report.md       # 技术报告：背景、相关工作、方法、消融、机制分析与评测
 │   └── technical-report.pdf      # 同一报告的排版版本
 ├── tools/
 │   ├── build_pdf.py              # Markdown → PDF 构建脚本（Chrome 无头 + pypdf）
@@ -89,7 +89,7 @@
 └── LICENSE                       # Apache-2.0
 ```
 
-**当前状态：文档发布版本。** 训练脚本、推理脚本、模型权重与评测原始分数按 [技术报告 §12](docs/technical-report.md#12-复现与发布状态) 的发布状态表另行发布，发布后本仓库同步更新。
+**当前状态：文档发布版本。** 训练脚本、推理脚本、模型权重与评测原始分数按 [技术报告 §13](docs/technical-report.md#13-复现与发布状态) 的发布状态表另行发布，发布后本仓库同步更新。
 
 ## 评测口径与已知偏差
 
