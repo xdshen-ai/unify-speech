@@ -400,7 +400,7 @@ def build_html(body: str, toc: list[tuple[int, str, str]], title: str, subtitle:
   <div class="meta">
     <b>版本</b> v1.0.0 · 300k full-task<br>
     <b>发布日期</b> 2026-12-01<br>
-    <b>模型</b> VoxCPM-Unified-1B<br>
+    <b>模型</b> VoxCPM-Unify-3B<br>
     <b>许可</b> Apache-2.0
   </div>
 </section>
@@ -530,7 +530,7 @@ def main() -> int:
         md = "\n".join(lines)
     body, toc = convert(md)
 
-    title = "VoxCPM-Unified-1B 技术报告"
+    title = "VoxCPM-Unify-3B 技术报告"
     subtitle = "一套权重，五种语音能力：统一语音理解与生成模型（300k Full-Task 版本）"
 
     with tempfile.TemporaryDirectory() as tmp:

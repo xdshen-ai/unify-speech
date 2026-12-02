@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the VoxCPM-Unified-1B architecture figure as SVG.
+"""Generate the VoxCPM-Unify-3B architecture figure as SVG.
 
 Layout follows the VoxCPM2 architecture figure (bottom-up: inputs -> shared
 backbone -> heads), with two additions highlighted in amber:
@@ -106,7 +106,7 @@ def tag(x, y, text, fill="#e0913a"):
 # --------------------------------------------------------------------------- #
 parts.append(f'<rect width="{W}" height="{H}" fill="#ffffff"/>')
 parts.append('<rect x="60" y="46" width="6" height="34" rx="3" fill="#8f74bd"/>')
-label(78, 70, "VoxCPM-Unified-1B", 25, 700, anchor="start")
+label(78, 70, "VoxCPM-Unify-3B", 25, 700, anchor="start")
 label(80, 92, "one backbone · five speech capabilities", 14, 400, anchor="start", fill=MUTED)
 
 # --------------------------------------------------------------------------- #

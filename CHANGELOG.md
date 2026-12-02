@@ -19,7 +19,7 @@
 
 ### 模型
 
-- `VoxCPM-Unified-1B` v1.0.0：300k full-task checkpoint。
+- `VoxCPM-Unify-3B` v1.0.0：300k full-task checkpoint（命名由早期草案 `VoxCPM-Unified-1B` 统一为此）。
 - 五项能力（ASR / TTS / Caption / 属性问答 / 音色设计）由单一权重经指令路由提供。
 - 评测结果：ASR 合并 3.88%；Seed-TTS EN 2.089% / 0.599，ZH 1.146% / 0.690；属性问答 EN 39.9 / 64.7，ZH 13.1 / 43.3；Caption layer C 19.5 / 12.5；InstructTTSEval 69.5 / 76.6。
 

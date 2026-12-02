@@ -1,4 +1,4 @@
-# VoxCPM-Unified-1B 技术报告
+# VoxCPM-Unify-3B 技术报告
 
 **一套权重，五种语音能力：统一语音理解与生成模型（300k Full-Task 版本）**
 
@@ -8,7 +8,7 @@
 | 报告日期 | 2026-12-01 |
 | 状态 | 训练完成，离线全量评测完成 |
 | 支持语言 | 中文、英文（音色设计另含少量日语等多语素材） |
-| 主干规模 | VoxCPM-1b（28 层 / 2048 隐藏），外挂 Qwen3-Omni-30B-A3B audio tower（全量微调） |
+| 模型规模 | VoxCPM-Unify-3B（约 3B 参数）：主干 VoxCPM-1b（28 层 / 2048 隐藏）+ 音频生成模块；外挂 Qwen3-Omni-30B-A3B audio tower（全量微调） |
 | 训练规模 | 两阶段合计约 500k 步，16×H100 |
 | 一句话结论 | 同一套权重同时打通 ASR / TTS / 描述 / 问答 / 音色设计：ASR 3.88%，Seed-TTS EN 2.089 / ZH 1.146。相对纯合成基座，TTS 让出约 0.23pp WER / 0.11pp CER，换来 caption / QA / VD 三项从无到有的能力；ASR 的提升来自阶段二新增的 bench ASR 数据，不是统一的代价。 |
 
@@ -16,17 +16,17 @@
 
 ## 摘要
 
-VoxCPM-Unified-1B 是一个中英双语的统一语音模型。与"为每个任务单独训练一个模型"的常见做法不同，它用同一套 checkpoint，通过数据侧的指令路由，同时覆盖**语音识别（ASR）、语音合成（TTS）、语音描述（Caption）、语音属性问答（QA）与音色设计／可控合成（VD）**五种能力。
+VoxCPM-Unify-3B 是一个中英双语的统一语音模型。与"为每个任务单独训练一个模型"的常见做法不同，它用同一套 checkpoint，通过数据侧的指令路由，同时覆盖**语音识别（ASR）、语音合成（TTS）、语音描述（Caption）、语音属性问答（QA）与音色设计／可控合成（VD）**五种能力。
 
 模型主干沿用 VoxCPM-1b 的共享 GPT-style backbone；生成侧为 LocEnc + LocDiT 流匹配解码、FSQ 512/9 标量量化与 8 层残差语言模型（RSLM）；理解侧挂载 Qwen3-Omni-30B-A3B 的 audio encoder tower，并以较小学习率全量微调。训练采用两阶段课程：先在 Emilia 中英 ASR/TTS 双语数据上以 200k 步学稳生成与转写基座，再以 300k 步在 51 条、总权重 120 的五任务混合数据上做 weight-only 续训。
 
 在离线全量评测上，模型取得 ASR 合并集 **3.88%**、Seed-TTS EN **2.089% WER / 0.599 SIM**、ZH **1.146% CER / 0.690 SIM**、属性问答 EN **39.9 / 64.7**、ZH **13.1 / 43.3**（exact / soft）、描述质量 layer C accurate EN **19.5** / ZH **12.5**、InstructTTSEval 宏平均 EN **69.5** / ZH **76.6**。
 
-与以对话为中心的音频大模型不同，本文不追求实时全双工交互，而是在 1B 级主干上把五个可量化的单轮语音任务做到可用，并把代价显式标注出来。我们还用逐任务梯度分解量化了多任务代价的来源：方向性冲突只占更新的 1%–10%，真正的约束是每个任务的有效步长（CE=0.1 的探针臂上理解侧约 75× 赤字；把 CE 提到 1.0 后，英文实测已降到 0.6–0.8，中文仍有 4–17× 缺口），而新增任务的伤害主要通过稀释锚点任务、导致共享权重无向漂移来实现（§9）。
+与以对话为中心的音频大模型不同，本文不追求实时全双工交互，而是在 3B 级模型上把五个可量化的单轮语音任务做到可用，并把代价显式标注出来。我们还用逐任务梯度分解量化了多任务代价的来源：方向性冲突只占更新的 1%–10%，真正的约束是每个任务的有效步长（CE=0.1 的探针臂上理解侧约 75× 赤字；把 CE 提到 1.0 后，英文实测已降到 0.6–0.8，中文仍有 4–17× 缺口），而新增任务的伤害主要通过稀释锚点任务、导致共享权重无向漂移来实现（§9）。
 
 报告同时披露了评测口径中的关键限制：Caption 与 QA 属**同域 held-out**，ASR 训练使用了 LibriSpeech 的 train 划分，音色设计训练集包含 InstructTTSEval 分布上的蒸馏数据。因此上述部分指标应理解为"同分布上限"而非跨域泛化能力，这一点对下游使用者尤其重要。
 
-> **Abstract (EN)** — VoxCPM-Unified-1B is a bilingual speech foundation model that serves ASR, TTS, speech captioning, attribute QA and voice design from a single set of weights, routed entirely by instruction tags in the data pipeline. The backbone pairs a 28-layer VoxCPM-1b transformer with FSQ 512/9 quantization, an 8-layer residual language model and a fully fine-tuned Qwen3-Omni audio tower. Trained in two stages (~500k steps on 16×H100), it reaches 3.88% combined ASR error, 2.089% / 1.146% Seed-TTS WER/CER for EN/ZH, and remains competitive with task-specific baselines. We explicitly disclose benchmark overlap that makes several numbers same-domain rather than cross-domain.
+> **Abstract (EN)** — VoxCPM-Unify-3B is a bilingual speech foundation model that serves ASR, TTS, speech captioning, attribute QA and voice design from a single set of weights, routed entirely by instruction tags in the data pipeline. The backbone pairs a 28-layer VoxCPM-1b transformer with FSQ 512/9 quantization, an 8-layer residual language model and a fully fine-tuned Qwen3-Omni audio tower. Trained in two stages (~500k steps on 16×H100), it reaches 3.88% combined ASR error, 2.089% / 1.146% Seed-TTS WER/CER for EN/ZH, and remains competitive with task-specific baselines. We explicitly disclose benchmark overlap that makes several numbers same-domain rather than cross-domain.
 
 ---
 
@@ -34,7 +34,7 @@ VoxCPM-Unified-1B 是一个中英双语的统一语音模型。与"为每个任�
 
 这一节是给评审看的浓缩版：一张架构图、一张关键数字表、六条从实验里得到的结论。论证细节在正文对应章节。
 
-![图 1　VoxCPM-Unified-1B 架构速览。三段式：左侧三路输入（参考音频、待理解音频、文本+指令）分别由 AudioVAE+LocEnc、Qwen3-Omni tower+prenet、BPE 编码，汇入同一个 TSLM 主干；右侧分叉为两条输出路径——理解路径由文本头直接出文本，生成路径经 FSQ → RSLM → LocDiT → AudioVAE 出波形。橙色虚线框为相对 VoxCPM2 新增的模块。](../assets/architecture-overview.svg)
+![图 1　VoxCPM-Unify-3B 架构速览。三段式：左侧三路输入（参考音频、待理解音频、文本+指令）分别由 AudioVAE+LocEnc、Qwen3-Omni tower+prenet、BPE 编码，汇入同一个 TSLM 主干；右侧分叉为两条输出路径——理解路径由文本头直接出文本，生成路径经 FSQ → RSLM → LocDiT → AudioVAE 出波形。橙色虚线框为相对 VoxCPM2 新增的模块。](../assets/architecture-overview.svg)
 
 一句话：**一套权重、两条解码路径、任务由指令切换**。理解走文本头，生成走 FSQ/RSLM/LocDiT/VAE，切换成本是一次 token 前缀，而不是一次模型加载。
 
@@ -129,7 +129,7 @@ VoxCPM-Unified-1B 是一个中英双语的统一语音模型。与"为每个任�
 
 ### 1.5 本文贡献
 
-1. **一个五任务统一的 1B 级语音模型**与完整配方：数据配比（51 条 / 权重 120）、两阶段课程（200k + 300k）、逐任务交叉熵路由。
+1. **一个五任务统一的 3B 级语音模型**与完整配方：数据配比（51 条 / 权重 120）、两阶段课程（200k + 300k）、逐任务交叉熵路由。
 2. **一组干净的单变量对照**：在完全相同的基座、数据、学习率与步数下比较 CE=0 与 CE=1，量化"理解侧损失对生成侧的代价"——结论是 ASR 仅 +0.05pp、TTS 反而略好。
 3. **架构对照**：FSQ+RSLM+全量 tower 与 noFSQ/frozen tower 的两条基线相差 3 个百分点以上的 ASR。
 4. **一份显式的评测口径与污染披露**：说明哪些数字是同域上限、哪些受蒸馏数据影响，避免下游误读。
@@ -190,7 +190,7 @@ ASR 的技术路线经历了从混合模型到端到端、再到自监督预训�
 | Qwen3-Omni [7] | 音频理解 / 语音对话 | LLM 解码 | 大模型 tower | 理解塔来源 |
 | **本文** | **ASR / TTS / Caption / QA / VD** | **FSQ + LocDiT + RSLM** | **Qwen3-Omni tower（全量微调）** | **五任务单 checkpoint** |
 
-与表中最接近的两类工作相比，本文的差异可以概括为两点。相对 VoxCPM、CosyVoice 这类合成专用模型，本文增加了理解路径与三个理解任务，代价是生成质量的小幅下降（0.2pp 量级）。相对 Moshi、Qwen3-Omni 这类音频大模型，本文不追求实时交互与通用对话，而是以 1B 级主干换取更低的部署成本，并把评测集中在五个可量化的语音任务上。
+与表中最接近的两类工作相比，本文的差异可以概括为两点。相对 VoxCPM、CosyVoice 这类合成专用模型，本文增加了理解路径与三个理解任务，代价是生成质量的小幅下降（0.2pp 量级）。相对 Moshi、Qwen3-Omni 这类音频大模型，本文不追求实时交互与通用对话，而是以 3B 级规模换取更低的部署成本，并把评测集中在五个可量化的语音任务上。
 
 ---
 
@@ -198,7 +198,7 @@ ASR 的技术路线经历了从混合模型到端到端、再到自监督预训�
 
 ### 3.1 一个模型，五种能力
 
-`VoxCPM-Unified-1B` 不是五个独立 checkpoint 的集合，而是一个**全任务统一模型**。五种能力通过数据侧的 `extra_info` 指令字段路由到同一套权重：
+`VoxCPM-Unify-3B` 不是五个独立 checkpoint 的集合，而是一个**全任务统一模型**。五种能力通过数据侧的 `extra_info` 指令字段路由到同一套权重：
 
 | 能力 | 训练路由 | 输入 → 输出 |
 |---|---|---|
@@ -230,7 +230,7 @@ ASR 的技术路线经历了从混合模型到端到端、再到自监督预训�
 
 全模型的总体结构见图 2。理解与生成两条路径共享同一个 TSLM 主干，任务差异由指令与数据配比承担，而不是由网络结构承担；橙色虚线框为相对 VoxCPM2 新增的模块，即理解侧的 Qwen3-Omni audio tower 与生成/理解共用主干之后的文本头。
 
-![图 2　VoxCPM-Unified-1B 总体架构。同一套 TSLM 权重经指令路由到两条路径：理解路径（左）将音频送入 Qwen3-Omni audio tower 与 audio prenet，由文本头直接输出转写、描述或答案；生成路径（右）依次经过 FSQ 标量语义量化、残差声学语言模型（RALM / RSLM）与 LocDiT 流匹配解码，最终由 AudioVAE 解码为 48 kHz 波形。⊕ 表示标量语义隐变量与声学嵌入的融合，E 为其旁路。橙色虚线框为相对 VoxCPM2 新增的模块。](../assets/architecture.svg)
+![图 2　VoxCPM-Unify-3B 总体架构。同一套 TSLM 权重经指令路由到两条路径：理解路径（左）将音频送入 Qwen3-Omni audio tower 与 audio prenet，由文本头直接输出转写、描述或答案；生成路径（右）依次经过 FSQ 标量语义量化、残差声学语言模型（RALM / RSLM）与 LocDiT 流匹配解码，最终由 AudioVAE 解码为 48 kHz 波形。⊕ 表示标量语义隐变量与声学嵌入的融合，E 为其旁路。橙色虚线框为相对 VoxCPM2 新增的模块。](../assets/architecture.svg)
 
 | 模块 | 配置 |
 |---|---|
@@ -878,4 +878,4 @@ Abl-CE0 与本模型共享基座、数据配置、数据世代、学习率、步
 
 ## 附录 C：一句话版本
 
-**VoxCPM-Unified-1B = VoxCPM-1b + FSQ 512/9 + RSLM 8L + Qwen3-Omni tower 全量微调；从 200k 基座续训 300k，fullmix 51 条 / 总权重 120，CE=1.0；ASR 3.88%、Seed-TTS EN 2.089/0.599、ZH 1.146/0.690、QA 39.9/64.7、Caption 19.5/12.5、ITE 69.5/76.6，是当前五任务最均衡的版本。关键结论只有一句：保留 CE=1.0，不要回退到 noFSQ/frozen tower 或 CE=0。**
+**VoxCPM-Unify-3B = VoxCPM-1b + FSQ 512/9 + RSLM 8L + Qwen3-Omni tower 全量微调；从 200k 基座续训 300k，fullmix 51 条 / 总权重 120，CE=1.0；ASR 3.88%、Seed-TTS EN 2.089/0.599、ZH 1.146/0.690、QA 39.9/64.7、Caption 19.5/12.5、ITE 69.5/76.6，是当前五任务最均衡的版本。关键结论只有一句：保留 CE=1.0，不要回退到 noFSQ/frozen tower 或 CE=0。**

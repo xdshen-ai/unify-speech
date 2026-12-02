@@ -1,11 +1,12 @@
-# Model Card — VoxCPM-Unified-1B
+# Model Card — VoxCPM-Unify-3B
 
 | 字段 | 内容 |
 |---|---|
-| 模型名称 | VoxCPM-Unified-1B |
+| 模型名称 | VoxCPM-Unify-3B |
 | 版本 | v1.0.0（300k full-task） |
 | 发布日期 | 2026-11-30 |
 | 架构类型 | 统一语音理解 / 生成模型（instruction-routed） |
+| 规模 | 约 3B 参数（主干 VoxCPM-1b 28 层 / hidden 2048 + 音频模块） |
 | 主干 | VoxCPM-1b（28 层 / hidden 2048），外挂 Qwen3-Omni-30B-A3B audio tower |
 | 语言 | 中文、英文（音色设计含少量日语等多语素材） |
 | 输入模态 | 音频、文本 |
@@ -19,7 +20,7 @@
 
 ### 1.1 概述
 
-VoxCPM-Unified-1B 是一个中英双语的统一语音模型。它用同一套权重，通过数据侧的指令路由同时覆盖五项能力：
+VoxCPM-Unify-3B 是一个中英双语的统一语音模型。它用同一套权重，通过数据侧的指令路由同时覆盖五项能力：
 
 | 能力 | 路由 | 输入 → 输出 |
 |---|---|---|

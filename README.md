@@ -1,4 +1,4 @@
-# VoxCPM-Unified-1B
+# VoxCPM-Unify-3B
 
 **一套权重，五种语音能力：语音识别 · 语音合成 · 语音描述 · 属性问答 · 音色设计**
 
@@ -51,7 +51,7 @@
 
 ## 架构一览
 
-![VoxCPM-Unified-1B 架构](assets/architecture.png)
+![VoxCPM-Unify-3B 架构](assets/architecture.png)
 
 两条路径共享同一个 TSLM 主干，由指令路由：**理解路径**（左）把音频送入 Qwen3-Omni audio tower 与 audio prenet，由新增的文本头直接输出转写／描述／答案；**生成路径**（右）经 FSQ 标量语义量化、残差声学语言模型（RALM / RSLM）与 LocDiT 流匹配解码，最后由 AudioVAE 输出 48 kHz 波形。橙色虚线框为相对 [VoxCPM2](https://github.com/OpenBMB/VoxCPM) 新增的模块。
 
