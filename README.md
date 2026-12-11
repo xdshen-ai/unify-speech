@@ -2,15 +2,31 @@
 
 **一套权重，五种语音能力：语音识别 · 语音合成 · 语音描述 · 属性问答 · 音色设计**
 
-> *One set of weights, five speech capabilities.* A bilingual (EN/ZH) speech foundation model that covers recognition, synthesis, captioning, attribute QA and voice design through a single instruction-routed checkpoint — no per-task models, no per-task serving stacks.
+> *One set of weights, five speech capabilities.* A bilingual (EN/ZH) speech model covering recognition, synthesis, captioning, attribute QA and voice design from a single instruction-routed checkpoint.
 
 [技术报告](docs/technical-report.md) · [PDF 版](docs/VoxCPM-Unify-3B.pdf) · [一页速览](docs/VoxCPM-Unify-3B.pdf#page=4) · [模型卡片](MODEL_CARD.md) · [评测口径](#评测口径与已知偏差) · [已知限制](#已知限制)
 
 ---
 
-## 这是什么
+## 简介
 
-多任务语音模型常见的做法是"每个任务训一个模型"，代价是维护多套权重、多套推理代码、多套加速工作。本模型反其道而行：**同一套 checkpoint**，通过数据侧的指令（`task` + `instr`）路由到五条能力路径。
+多任务语音模型的主流做法是**每个任务训一个模型**：权重多、推理栈多、每一次量化与加速投入都要重复五遍。VoxCPM-Unify-3B 走的是另一条路——把识别、合成、描述、属性问答、音色设计五条能力压进**同一套约 3B 参数的权重**，靠数据侧的指令（`task` + `instr`）路由到五条路径：理解侧复用 Qwen3-Omni 的 audio tower，生成侧沿用 VoxCPM 的 FSQ 语义量化加流匹配解码。
+
+它面向的是"一个 checkpoint 覆盖大部分单轮语音需求"的场景：离线转写、可控合成、音频内容描述、属性问答，都用同一套加载代码和同一份显存预算完成，不必在五个服务之间搬运音频。
+
+统一不是免费的。相对纯 TTS 基座，本模型的合成质量让出约 **0.23pp WER（英）/ 0.11pp CER（中）**，换来的是 caption、QA、音色设计三项**从无到有**的能力。这是一次刻意的工程取舍，报告里给出了完整的代价拆解与消融。
+
+| 项 | 内容 |
+|---|---|
+| 模型 | VoxCPM-Unify-3B（约 3B 参数，主干 VoxCPM-1b 28L × 2048H） |
+| 仓库 | `unify-speech`，取自"统一理解与生成"的定位；模型的正式名称是 VoxCPM-Unify-3B |
+| 语言 | 中文 / 英文（音色设计另含少量日语等多语素材） |
+| 能力 | ASR · TTS · Caption · 属性问答 · 音色设计（VD） |
+| 训练 | 两阶段共约 500k 步：200k 基座（ASR+TTS）+ 300k 全任务续训，16 × H100 |
+| 关键结果 | ASR 3.88% · Seed-TTS EN 2.089 / 0.599 · ZH 1.146 / 0.690 |
+| 本仓库 | 技术报告、架构图、模型卡片；训练与推理代码、权重见[发布状态](docs/technical-report.md#13-复现与发布状态) |
+
+## 五种能力
 
 | 能力 | 输入 → 输出 |
 |---|---|
