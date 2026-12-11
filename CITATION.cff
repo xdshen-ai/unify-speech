@@ -4,8 +4,8 @@ title: "VoxCPM-Unify-3B: A Unified Bilingual Speech Model for ASR, TTS, Captioni
 version: 1.0.0
 date-released: 2026-12-01
 license: Apache-2.0
-url: "https://github.com/xdshen-ai/voxcpm-unify-3b"
-repository-code: "https://github.com/xdshen-ai/voxcpm-unify-3b"
+url: "https://github.com/xdshen-ai/unify-speech"
+repository-code: "https://github.com/xdshen-ai/unify-speech"
 abstract: >-
   A bilingual (EN/ZH) speech foundation model that covers automatic speech
   recognition, text-to-speech, speech captioning, attribute question answering
